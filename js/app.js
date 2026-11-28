@@ -144,7 +144,6 @@ function renderRoster() {
   });
 }
 
-/* EFEK POP-OUT 3D PARALLAX & TILT */
 function updatePopoutTilt(clientX, clientY) {
   const rect = el.popoutCard.getBoundingClientRect();
   const xNorm = Math.min(Math.max((clientX - rect.left) / rect.width - 0.5, -0.5), 0.5);
@@ -169,7 +168,6 @@ el.popoutCard.addEventListener("touchmove", (e) => {
 el.popoutCard.addEventListener("mouseleave", resetPopoutTilt);
 el.popoutCard.addEventListener("touchend", resetPopoutTilt);
 
-/* SANDBOX INTERAKTIF */
 function buildSandboxHtml(project) {
   if (project.sandboxType === "kanban") {
     return `
@@ -185,7 +183,7 @@ function buildSandboxHtml(project) {
     return `
       <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
         <h4 style="color:#22c55e;margin-bottom:0.4rem;">Budget 50/30/20 Simulator — ${project.title}</h4>
-        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Pilih atau ketik pemasukan untuk melihat pembagian pos otomatis.</p>
+        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Pilih pemasukan untuk melihat pembagian pos otomatis.</p>
         <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
           <button class="btn btn-secondary budget-preset" data-income="3000000" type="button">Rp3.000.000</button>
           <button class="btn btn-secondary budget-preset" data-income="5000000" type="button">Rp5.000.000</button>
@@ -376,7 +374,6 @@ el.viewMobileBtn.addEventListener("click", () => {
   el.viewDesktopBtn.classList.remove("active");
 });
 
-/* PWA */
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
