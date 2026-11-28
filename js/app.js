@@ -181,6 +181,36 @@ function buildSandboxHtml(project) {
     `;
   }
 
+  if (project.sandboxType === "budget") {
+    return `
+      <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
+        <h4 style="color:#22c55e;margin-bottom:0.4rem;">Budget 50/30/20 Simulator — ${project.title}</h4>
+        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Pilih atau ketik pemasukan untuk melihat pembagian pos otomatis.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
+          <button class="btn btn-secondary budget-preset" data-income="3000000" type="button">Rp3.000.000</button>
+          <button class="btn btn-secondary budget-preset" data-income="5000000" type="button">Rp5.000.000</button>
+          <button class="btn btn-secondary budget-preset" data-income="8500000" type="button">Rp8.500.000</button>
+        </div>
+        <div id="budgetResult" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;"></div>
+      </div>
+    `;
+  }
+
+  if (project.sandboxType === "weather") {
+    return `
+      <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
+        <h4 style="color:#c084fc;margin-bottom:0.4rem;">Interactive City Preview — ${project.title}</h4>
+        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Klik kota untuk menguji tampilan kondisi & saran aktivitas.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
+          <button class="btn btn-secondary weather-city" data-city="jakarta" type="button">Jakarta</button>
+          <button class="btn btn-secondary weather-city" data-city="bandung" type="button">Bandung</button>
+          <button class="btn btn-secondary weather-city" data-city="bali" type="button">Bali</button>
+        </div>
+        <div id="weatherCard" style="padding:1rem;border-radius:0.75rem;background:#131f36;border:1px solid rgba(148,163,184,0.2);"></div>
+      </div>
+    `;
+  }
+
   return `
     <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
       <h4 style="color:#38bdf8;margin-bottom:0.4rem;">Interactive Simulator — ${project.title}</h4>
@@ -231,6 +261,63 @@ function initSandboxEvents(project) {
       });
     };
     draw();
+    return;
+  }
+
+  if (project.sandboxType === "budget") {
+    const fmt = (n) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
+    const resultEl = document.getElementById("budgetResult");
+
+    const renderBudget = (income) => {
+      const boxes = [
+        { label: "Kebutuhan (50%)", val: income * 0.5 },
+        { label: "Gaya Hidup (30%)", val: income * 0.3 },
+        { label: "Tabungan (20%)", val: income * 0.2 }
+      ];
+      resultEl.innerHTML = boxes
+        .map(
+          (b) => `
+          <div style="padding:1rem;border-radius:0.75rem;background:#131f36;border:1px solid rgba(148,163,184,0.2);">
+            <div style="color:#94a3b8;font-size:0.82rem;">${b.label}</div>
+            <div style="color:#22c55e;font-weight:800;font-size:1.1rem;margin-top:0.3rem;">${fmt(b.val)}</div>
+          </div>`
+        )
+        .join("");
+    };
+
+    renderBudget(5000000);
+    document.querySelectorAll(".budget-preset").forEach((btn) => {
+      btn.addEventListener("click", () => renderBudget(Number(btn.dataset.income || 0)));
+    });
+    return;
+  }
+
+  if (project.sandboxType === "weather") {
+    const cities = {
+      jakarta: { name: "Jakarta", temp: "32°C", cond: "Cerah Berawan", tip: "Gunakan sunblock & bawa botol minum." },
+      bandung: { name: "Bandung", temp: "23°C", cond: "Hujan Ringan Sore", tip: "Siapkan jaket tipis dan payung lipat." },
+      bali: { name: "Bali", temp: "29°C", cond: "Angin Pantai Segar", tip: "Nyaman untuk aktivitas luar ruang pagi/sore." }
+    };
+    const cardEl = document.getElementById("weatherCard");
+
+    const renderCity = (key) => {
+      const c = cities[key] || cities.jakarta;
+      cardEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+          <div>
+            <div style="font-size:1.15rem;font-weight:800;">${c.name}</div>
+            <div style="color:#c084fc;font-size:0.9rem;margin-top:0.2rem;">${c.cond}</div>
+          </div>
+          <div style="font-size:1.8rem;font-weight:800;">${c.temp}</div>
+        </div>
+        <p style="color:#94a3b8;font-size:0.88rem;margin-top:0.75rem;">Saran: ${c.tip}</p>
+      `;
+    };
+
+    renderCity("jakarta");
+    document.querySelectorAll(".weather-city").forEach((btn) => {
+      btn.addEventListener("click", () => renderCity(btn.dataset.city));
+    });
     return;
   }
 
