@@ -53,7 +53,6 @@ body {
   display: none !important;
 }
 
-/* TOPBAR */
 .topbar {
   position: sticky;
   top: 0;
@@ -97,7 +96,6 @@ body {
   color: var(--text);
 }
 
-/* BUTTONS */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -139,7 +137,6 @@ body {
   border-color: rgba(56, 189, 248, 0.35);
 }
 
-/* MAIN CONTENT & MAX-WIDE BALANCE */
 .main-content {
   padding-block: clamp(1.75rem, 3.5vw, 3.5rem);
 }
@@ -194,7 +191,6 @@ h1 {
   margin-top: 1.5rem;
 }
 
-/* SKILLS */
 .skill-block {
   margin-top: 1.65rem;
 }
@@ -249,7 +245,6 @@ h1 {
   min-height: 1.2rem;
 }
 
-/* STAT BARS */
 .stats-box {
   margin-top: 1.4rem;
   display: grid;
@@ -279,7 +274,6 @@ h1 {
   transition: width 0.45s ease;
 }
 
-/* POP-OUT 3D CARD */
 .popout-panel {
   padding-top: 2.5rem;
 }
@@ -349,7 +343,6 @@ h1 {
   color: var(--muted);
 }
 
-/* ROSTER GRID */
 .roster-section {
   margin-top: clamp(3.5rem, 6vw, 5.5rem);
 }
@@ -439,7 +432,6 @@ h1 {
   margin-top: 0.2rem;
 }
 
-/* FOOTER */
 .footer {
   margin-top: 4rem;
   border-top: 1px solid var(--border);
@@ -470,7 +462,6 @@ h1 {
   font-weight: 600;
 }
 
-/* MODAL SANDBOX */
 .modal {
   position: fixed;
   inset: 0;
@@ -558,14 +549,12 @@ h1 {
   max-width: 100%;
 }
 
-/* ULTRA-WIDE */
 @media (min-width: 1600px) {
   .roster-grid {
     grid-template-columns: repeat(4, 1fr);
   }
 }
 
-/* RESPONSIVE HP */
 @media (max-width: 900px) {
   .topbar-nav {
     display: none;
