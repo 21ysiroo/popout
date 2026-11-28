@@ -3,22 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Hero Web Showcase — Interactive PWA</title>
+  <meta name="theme-color" content="#070b14" />
+  <title>Web Roster — Interactive PWA Showcase</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="css/style.css" />
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest" defer></script>
   <script src="js/projects.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
+  <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
+
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
         <i data-lucide="swords"></i>
         <span>WEB ROSTER</span>
       </div>
+      <nav class="topbar-nav" aria-label="Navigasi">
+        <a href="#heroStage">Showcase</a>
+        <a href="#rosterSection">Roster</a>
+      </nav>
       <div class="topbar-actions">
         <button id="installBtn" class="btn btn-ghost hidden" type="button">
           <i data-lucide="download"></i>
@@ -49,37 +54,67 @@
         </div>
 
         <!-- FEATURE / SKILL ICONS -->
-        <div class="skill-strip" id="skillStrip" aria-label="Fitur Utama"></div>
+        <div class="skill-block">
+          <div class="mini-label">
+            <i data-lucide="sparkles"></i>
+            <span>CORE SKILLS & FEATURES</span>
+          </div>
+          <div class="skill-strip" id="skillStrip"></div>
+          <p class="skill-detail" id="skillDetail">Klik salah satu fitur untuk melihat catatan teknisnya.</p>
+        </div>
 
         <!-- STAT BARS -->
         <div class="stats-box" id="statsBox"></div>
       </div>
 
       <!-- POP-OUT 3D VISUAL FRAME -->
-      <div class="popout-card" id="popoutCard">
-        <div class="popout-frame-border"></div>
-        <img
-          id="popoutImg"
-          class="popout-img"
-          src=""
-          alt="Preview Project"
-        />
-        <div class="popout-caption">
-          <i data-lucide="move-3d"></i>
-          <span>Arahkan kursor / geser untuk efek 3D</span>
+      <div class="popout-panel">
+        <div class="popout-card" id="popoutCard">
+          <div class="popout-stage-bg" id="popoutStageBg"></div>
+          <img
+            id="popoutImg"
+            class="popout-img"
+            src=""
+            alt="Preview Project"
+          />
+          <div class="popout-footer">
+            <span class="popout-tag" id="popoutBadge">3D POP-OUT STAGE</span>
+            <span class="popout-hint">
+              <i data-lucide="move-3d"></i>
+              <span>Geser kursor / sentuh untuk efek 3D</span>
+            </span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ROSTER GRID (SEPERTI GRID HEROES) -->
-    <section class="roster-section">
+    <!-- ROSTER GRID -->
+    <section class="roster-section" id="rosterSection">
       <div class="section-head">
-        <h2><i data-lucide="layout-grid"></i> PROJECT ROSTER</h2>
-        <p>Klik project untuk memuat detail & mode interaktif</p>
+        <div>
+          <h2><i data-lucide="layout-grid"></i> PROJECT ROSTER</h2>
+          <p>Pilih project untuk memuat profil, statistik, dan mode interaktif</p>
+        </div>
+        <span class="roster-count" id="rosterCount">0 PROJECTS</span>
       </div>
       <div class="roster-grid" id="rosterGrid"></div>
     </section>
   </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>WEB ROSTER PWA</strong>
+        <p>Showcase project web interaktif — responsif dari layar ponsel hingga ultra-wide.</p>
+      </div>
+      <div class="footer-meta">
+        <span id="pwaStatus">
+          <i data-lucide="wifi"></i>
+          <span>PWA Ready</span>
+        </span>
+      </div>
+    </div>
+  </footer>
 
   <!-- INTERACTIVE SANDBOX / DEMO MODAL -->
   <div class="modal hidden" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -91,10 +126,10 @@
           <h3 id="modalTitle">Interactive Preview</h3>
         </div>
         <div class="modal-controls">
-          <button class="icon-btn" data-viewport="desktop" title="Desktop View" type="button">
+          <button class="icon-btn" id="viewDesktopBtn" title="Desktop View" type="button">
             <i data-lucide="monitor"></i>
           </button>
-          <button class="icon-btn" data-viewport="mobile" title="Mobile View" type="button">
+          <button class="icon-btn" id="viewMobileBtn" title="Mobile View" type="button">
             <i data-lucide="smartphone"></i>
           </button>
           <button class="icon-btn" id="closeModalBtn" title="Tutup" type="button">
