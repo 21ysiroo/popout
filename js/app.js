@@ -1,398 +1,808 @@
-let activeProject = PROJECTS[0];
-let deferredPrompt = null;
+<script>
+  /* =========================
+     SVG LOGO PU
+     ========================= */
+  const PU_LOGO_SVG = `<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
+    <rect width="1000" height="1000" fill="#2B3E70"/>
+    <path d="M0 0 H165 V50 C340 50 465 175 465 350 C465 525 340 650 165 650 H0 Z" fill="#FFCA1A"/>
+    <path d="M550 0 H1000 V675 H950 C950 790 860 875 750 875 C640 875 550 790 550 675 Z" fill="#FFCA1A"/>
+    <path d="M52 1000 C52 862 164 750 301 750 C438 750 550 862 550 1000 Z" fill="#FFCA1A"/>
+  </svg>`;
 
-const el = {
-  projectRole: document.getElementById("projectRole"),
-  projectTitle: document.getElementById("projectTitle"),
-  projectTagline: document.getElementById("projectTagline"),
-  projectQuote: document.getElementById("projectQuote"),
-  popoutImg: document.getElementById("popoutImg"),
-  popoutCard: document.getElementById("popoutCard"),
-  popoutBadge: document.getElementById("popoutBadge"),
-  repoLink: document.getElementById("repoLink"),
-  skillStrip: document.getElementById("skillStrip"),
-  skillDetail: document.getElementById("skillDetail"),
-  statsBox: document.getElementById("statsBox"),
-  rosterGrid: document.getElementById("rosterGrid"),
-  rosterCount: document.getElementById("rosterCount"),
-  openDemoBtn: document.getElementById("openDemoBtn"),
-  demoModal: document.getElementById("demoModal"),
-  modalTitle: document.getElementById("modalTitle"),
-  modalBody: document.getElementById("modalBody"),
-  closeModalBtn: document.getElementById("closeModalBtn"),
-  modalBackdrop: document.getElementById("modalBackdrop"),
-  viewDesktopBtn: document.getElementById("viewDesktopBtn"),
-  viewMobileBtn: document.getElementById("viewMobileBtn"),
-  installBtn: document.getElementById("installBtn")
-};
+  /* =========================
+     PWA SETUP WITH PU SVG ICON
+     ========================= */
+  const svgIconDataUri = "data:image/svg+xml;utf8," + encodeURIComponent(PU_LOGO_SVG);
+  document.getElementById('apple-icon').href = svgIconDataUri;
 
-function createFallbackSvg(project) {
-  const accent = project.accent || "#38bdf8";
-  const shortName = project.title.slice(0, 14);
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420">
-      <defs>
-        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${accent}" stop-opacity="0.9"/>
-          <stop offset="100%" stop-color="#f97316" stop-opacity="0.85"/>
-        </linearGradient>
-      </defs>
-      <rect x="85" y="105" width="430" height="255" rx="22" fill="#0f172a" stroke="${accent}" stroke-width="3"/>
-      <rect x="108" y="132" width="384" height="24" rx="8" fill="#1e293b"/>
-      <circle cx="126" cy="144" r="5" fill="#f97316"/>
-      <circle cx="142" cy="144" r="5" fill="#facc15"/>
-      <circle cx="158" cy="144" r="5" fill="#38bdf8"/>
-      <rect x="108" y="172" width="220" height="165" rx="14" fill="#172554"/>
-      <rect x="344" y="172" width="148" height="78" rx="14" fill="url(#g1)"/>
-      <rect x="344" y="262" width="148" height="75" rx="14" fill="#1e293b"/>
-      <polygon points="300,22 365,112 235,112" fill="url(#g1)"/>
-      <circle cx="300" cy="68" r="24" fill="#070b14" stroke="#f8fafc" stroke-width="3"/>
-      <text x="218" y="262" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">${shortName}</text>
-      <text x="218" y="292" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="14">3D POP-OUT PREVIEW</text>
-    </svg>
-  `.trim();
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
-
-function attachSmartImage(imgEl, project) {
-  const fallback = createFallbackSvg(project);
-  imgEl.onerror = () => {
-    imgEl.onerror = null;
-    imgEl.src = fallback;
+  const manifest = {
+    name: "Rekomtek SDA — BBWS Brantas",
+    short_name: "Rekomtek BBWS",
+    start_url: ".",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#F2F2F7",
+    theme_color: "#2B3E70",
+    icons: [{
+      src: svgIconDataUri,
+      sizes: "512x512",
+      type: "image/svg+xml"
+    }]
   };
-  imgEl.src = project.image || fallback;
-}
+  document.getElementById('pwa-manifest').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/json" }));
 
-function renderHero(project) {
-  activeProject = project;
-  document.documentElement.style.setProperty("--accent", project.accent || "#38bdf8");
+  /* =========================
+     STATE & AUTO-SAVE
+     ========================= */
+  const STORAGE_KEY = "rekomtek_bbws_brantas_v3";
+  const CHECKLIST_KEY = "rekomtek_bbws_checklist_v1";
+  const FIELD_IDS = [
+    "kementerian", "ditjen", "namaBalai", "alamatKantor",
+    "tanggalSurat", "daerahIrigasi", "namaSaluran", "desaKec", "kabupaten", "koordinat",
+    "namaPemilik", "nikPemilik", "pekerjaanPemilik", "hpPemilik", "alamatPemilik",
+    "namaPetugas", "nipPetugas", "jabatanAtasan", "namaSaksi", "ketSaksi",
+    "material", "peruntukan", "tiangSaluran", "panjangJembatan", "lebarJembatan", "freeboard",
+    "wmCatatan"
+  ];
 
-  el.projectRole.textContent = project.role;
-  el.projectTitle.textContent = project.title;
-  el.projectTagline.textContent = project.tagline;
-  el.projectQuote.textContent = `“${project.quote}”`;
-  el.popoutBadge.textContent = `${project.title.toUpperCase()} • 3D STAGE`;
-  el.repoLink.href = project.repoUrl || "#";
+  let rawPhotoDataUrl = "";
+  let fotoDataUrl = "";
+  let currentTab = 0;
 
-  attachSmartImage(el.popoutImg, project);
-
-  el.skillStrip.innerHTML = project.skills
-    .map(
-      (s, idx) => `
-      <button class="skill-chip ${idx === 0 ? "active" : ""}" data-skill-idx="${idx}" type="button">
-        <i data-lucide="${s.icon}"></i>
-        <span>${s.label}</span>
-      </button>`
-    )
-    .join("");
-
-  el.skillDetail.textContent = project.skills[0]?.detail || "";
-
-  el.skillStrip.querySelectorAll(".skill-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      el.skillStrip.querySelectorAll(".skill-chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      const item = project.skills[Number(chip.dataset.skillIdx)];
-      el.skillDetail.textContent = item?.detail || "";
+  function saveToLocal() {
+    const data = {};
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
     });
-  });
-
-  el.statsBox.innerHTML = project.stats
-    .map(
-      (st) => `
-      <div class="stat-row">
-        <span>${st.label}</span>
-        <div class="stat-track">
-          <div class="stat-fill" style="width: ${st.value}%"></div>
-        </div>
-        <strong>${st.value}</strong>
-      </div>`
-    )
-    .join("");
-
-  document.querySelectorAll(".roster-card").forEach((card) => {
-    card.classList.toggle("active", card.dataset.id === project.id);
-  });
-
-  if (window.lucide) window.lucide.createIcons();
-}
-
-function renderRoster() {
-  el.rosterCount.textContent = `${PROJECTS.length} PROJECTS`;
-  el.rosterGrid.innerHTML = PROJECTS.map(
-    (p, idx) => `
-    <button class="roster-card ${idx === 0 ? "active" : ""}" data-id="${p.id}" type="button">
-      <img class="roster-thumb" src="" alt="${p.title}" loading="lazy" />
-      <span class="roster-card-title">${p.title}</span>
-      <span class="roster-card-sub">${p.role}</span>
-    </button>`
-  ).join("");
-
-  el.rosterGrid.querySelectorAll(".roster-card").forEach((card, idx) => {
-    const thumb = card.querySelector(".roster-thumb");
-    attachSmartImage(thumb, PROJECTS[idx]);
-  });
-
-  el.rosterGrid.addEventListener("click", (e) => {
-    const card = e.target.closest(".roster-card");
-    if (!card) return;
-    const found = PROJECTS.find((item) => item.id === card.dataset.id);
-    if (found) {
-      renderHero(found);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  });
-}
-
-function updatePopoutTilt(clientX, clientY) {
-  const rect = el.popoutCard.getBoundingClientRect();
-  const xNorm = Math.min(Math.max((clientX - rect.left) / rect.width - 0.5, -0.5), 0.5);
-  const yNorm = Math.min(Math.max((clientY - rect.top) / rect.height - 0.5, -0.5), 0.5);
-  el.popoutImg.style.setProperty("--rx", `${(xNorm * 26).toFixed(1)}px`);
-  el.popoutImg.style.setProperty("--ry", `${(yNorm * 18).toFixed(1)}px`);
-  el.popoutImg.style.setProperty("--rotY", `${(xNorm * 12).toFixed(1)}deg`);
-  el.popoutImg.style.setProperty("--rotX", `${(-yNorm * 10).toFixed(1)}deg`);
-}
-
-function resetPopoutTilt() {
-  el.popoutImg.style.setProperty("--rx", "0px");
-  el.popoutImg.style.setProperty("--ry", "0px");
-  el.popoutImg.style.setProperty("--rotX", "0deg");
-  el.popoutImg.style.setProperty("--rotY", "0deg");
-}
-
-el.popoutCard.addEventListener("mousemove", (e) => updatePopoutTilt(e.clientX, e.clientY));
-el.popoutCard.addEventListener("touchmove", (e) => {
-  if (e.touches[0]) updatePopoutTilt(e.touches[0].clientX, e.touches[0].clientY);
-}, { passive: true });
-el.popoutCard.addEventListener("mouseleave", resetPopoutTilt);
-el.popoutCard.addEventListener("touchend", resetPopoutTilt);
-
-function buildSandboxHtml(project) {
-  if (project.sandboxType === "kanban") {
-    return `
-      <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
-        <h4 style="color:#38bdf8;margin-bottom:0.4rem;">Interactive Board — ${project.title}</h4>
-        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Klik tombol status untuk memindahkan tugas secara langsung.</p>
-        <div id="kanbanList" style="display:grid;gap:0.75rem;"></div>
-      </div>
-    `;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {}
   }
 
-  if (project.sandboxType === "budget") {
-    return `
-      <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
-        <h4 style="color:#22c55e;margin-bottom:0.4rem;">Budget 50/30/20 Simulator — ${project.title}</h4>
-        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Pilih pemasukan untuk melihat pembagian pos otomatis.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
-          <button class="btn btn-secondary budget-preset" data-income="3000000" type="button">Rp3.000.000</button>
-          <button class="btn btn-secondary budget-preset" data-income="5000000" type="button">Rp5.000.000</button>
-          <button class="btn btn-secondary budget-preset" data-income="8500000" type="button">Rp8.500.000</button>
-        </div>
-        <div id="budgetResult" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;"></div>
-      </div>
-    `;
-  }
-
-  if (project.sandboxType === "weather") {
-    return `
-      <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
-        <h4 style="color:#c084fc;margin-bottom:0.4rem;">Interactive City Preview — ${project.title}</h4>
-        <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Klik kota untuk menguji tampilan kondisi & saran aktivitas.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
-          <button class="btn btn-secondary weather-city" data-city="jakarta" type="button">Jakarta</button>
-          <button class="btn btn-secondary weather-city" data-city="bandung" type="button">Bandung</button>
-          <button class="btn btn-secondary weather-city" data-city="bali" type="button">Bali</button>
-        </div>
-        <div id="weatherCard" style="padding:1rem;border-radius:0.75rem;background:#131f36;border:1px solid rgba(148,163,184,0.2);"></div>
-      </div>
-    `;
-  }
-
-  return `
-    <div id="demoIframe" class="demo-frame" style="background:#0f172a;color:#f8fafc;padding:1.25rem;overflow:auto;">
-      <h4 style="color:#38bdf8;margin-bottom:0.4rem;">Interactive Simulator — ${project.title}</h4>
-      <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:1rem;">Klik item untuk menambah ke keranjang dan melihat total otomatis.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
-        <button class="btn btn-secondary pos-item" data-price="15000" type="button">+ Kopi Susu (Rp15.000)</button>
-        <button class="btn btn-secondary pos-item" data-price="22000" type="button">+ Roti Bakar (Rp22.000)</button>
-        <button class="btn btn-secondary pos-item" data-price="18000" type="button">+ Mie Goreng (Rp18.000)</button>
-        <button class="btn btn-ghost" id="posReset" type="button">Reset</button>
-      </div>
-      <div style="padding:1rem;border-radius:0.75rem;background:#131f36;border:1px solid rgba(148,163,184,0.2);">
-        <div>Jumlah Item: <strong id="posQty">0</strong></div>
-        <div style="margin-top:0.35rem;font-size:1.1rem;color:#38bdf8;">Total: <strong id="posTotal">Rp0</strong></div>
-      </div>
-    </div>
-  `;
-}
-
-function initSandboxEvents(project) {
-  if (project.sandboxType === "kanban") {
-    const tasks = [
-      { id: 1, title: "Setup PWA Manifest & Cache", status: "Done" },
-      { id: 2, title: "Desain Efek Pop-Out 3D", status: "In Progress" },
-      { id: 3, title: "Uji Tampilan Ultra-Wide & HP", status: "Todo" }
-    ];
-    const nextStatus = { Todo: "In Progress", "In Progress": "Done", Done: "Todo" };
-    const container = document.getElementById("kanbanList");
-
-    const draw = () => {
-      container.innerHTML = tasks
-        .map(
-          (t) => `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.85rem 1rem;border-radius:0.75rem;background:#131f36;border:1px solid rgba(148,163,184,0.2);">
-            <span>${t.title}</span>
-            <button class="btn btn-ghost kanban-toggle" data-id="${t.id}" type="button">${t.status}</button>
-          </div>`
-        )
-        .join("");
-
-      container.querySelectorAll(".kanban-toggle").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const item = tasks.find((x) => x.id === Number(btn.dataset.id));
-          if (item) {
-            item.status = nextStatus[item.status];
-            draw();
-          }
-        });
+  function loadFromLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        document.getElementById('tanggalSurat').valueAsDate = new Date();
+        return;
+      }
+      const data = JSON.parse(raw);
+      FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && data[id] !== undefined) el.value = data[id];
       });
-    };
-    draw();
-    return;
+    } catch (e) {
+      document.getElementById('tanggalSurat').valueAsDate = new Date();
+    }
   }
 
-  if (project.sandboxType === "budget") {
-    const fmt = (n) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
-    const resultEl = document.getElementById("budgetResult");
+  function onDataChange() {
+    saveToLocal();
+    if (rawPhotoDataUrl) {
+      applyWatermarkToPhoto(rawPhotoDataUrl).then(watermarked => {
+        fotoDataUrl = watermarked;
+        updatePhotoPreviewUI();
+        if (currentTab === 3) renderDocs();
+      });
+    } else if (currentTab === 3) {
+      renderDocs();
+    }
+  }
 
-    const renderBudget = (income) => {
-      const boxes = [
-        { label: "Kebutuhan (50%)", val: income * 0.5 },
-        { label: "Gaya Hidup (30%)", val: income * 0.3 },
-        { label: "Tabungan (20%)", val: income * 0.2 }
-      ];
-      resultEl.innerHTML = boxes
-        .map(
-          (b) => `
-          <div style="padding:1rem;border-radius:0.75rem;background:#131f36;border:1px solid rgba(148,163,184,0.2);">
-            <div style="color:#94a3b8;font-size:0.82rem;">${b.label}</div>
-            <div style="color:#22c55e;font-weight:800;font-size:1.1rem;margin-top:0.3rem;">${fmt(b.val)}</div>
-          </div>`
-        )
-        .join("");
-    };
+  function refreshWatermarkIfExists() {
+    saveToLocal();
+    if (rawPhotoDataUrl) {
+      applyWatermarkToPhoto(rawPhotoDataUrl).then(watermarked => {
+        fotoDataUrl = watermarked;
+        updatePhotoPreviewUI();
+        if (currentTab === 3) renderDocs();
+      });
+    }
+  }
 
-    renderBudget(5000000);
-    document.querySelectorAll(".budget-preset").forEach((btn) => {
-      btn.addEventListener("click", () => renderBudget(Number(btn.dataset.income || 0)));
+  /* =========================
+     CHECKLIST SOP LOGIC
+     ========================= */
+  function loadChecklist() {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}");
+    } catch (e) {}
+
+    document.querySelectorAll('.check-item').forEach(item => {
+      const key = item.dataset.chk;
+      const cb = item.querySelector('input[type="checkbox"]');
+      const checked = Boolean(saved[key]);
+      cb.checked = checked;
+      item.classList.toggle('checked', checked);
     });
-    return;
+    updateChecklistCounter();
   }
 
-  if (project.sandboxType === "weather") {
-    const cities = {
-      jakarta: { name: "Jakarta", temp: "32°C", cond: "Cerah Berawan", tip: "Gunakan sunblock & bawa botol minum." },
-      bandung: { name: "Bandung", temp: "23°C", cond: "Hujan Ringan Sore", tip: "Siapkan jaket tipis dan payung lipat." },
-      bali: { name: "Bali", temp: "29°C", cond: "Angin Pantai Segar", tip: "Nyaman untuk aktivitas luar ruang pagi/sore." }
-    };
-    const cardEl = document.getElementById("weatherCard");
+  function toggleChecklist(cb) {
+    const item = cb.closest('.check-item');
+    if (item) item.classList.toggle('checked', cb.checked);
 
-    const renderCity = (key) => {
-      const c = cities[key] || cities.jakarta;
-      cardEl.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
-          <div>
-            <div style="font-size:1.15rem;font-weight:800;">${c.name}</div>
-            <div style="color:#c084fc;font-size:0.9rem;margin-top:0.2rem;">${c.cond}</div>
-          </div>
-          <div style="font-size:1.8rem;font-weight:800;">${c.temp}</div>
+    const state = {};
+    document.querySelectorAll('.check-item').forEach(row => {
+      const key = row.dataset.chk;
+      const input = row.querySelector('input[type="checkbox"]');
+      state[key] = input.checked;
+    });
+    try {
+      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(state));
+    } catch (e) {}
+    updateChecklistCounter();
+  }
+
+  function updateChecklistCounter() {
+    const all = document.querySelectorAll('.check-item input[type="checkbox"]');
+    const done = Array.from(all).filter(c => c.checked).length;
+    const counter = document.getElementById('checklist-counter');
+    if (counter) counter.textContent = `${done} / ${all.length} Selesai`;
+  }
+
+  function resetChecklist() {
+    localStorage.removeItem(CHECKLIST_KEY);
+    loadChecklist();
+    showToast("Checklist direset");
+  }
+
+  /* =========================
+     NAVIGATION
+     ========================= */
+  function switchTab(idx) {
+    currentTab = idx;
+    document.querySelectorAll('.page').forEach((p, i) => {
+      p.classList.toggle('hidden', i !== idx);
+    });
+    document.querySelectorAll('.ios-tab').forEach(t => {
+      t.classList.toggle('active', parseInt(t.dataset.tab) === idx);
+    });
+    for (let i = 0; i < 5; i++) {
+      const pill = document.getElementById(`pill-${i}`);
+      pill.classList.remove('active', 'done');
+      if (i < idx) pill.classList.add('done');
+      if (i === idx) pill.classList.add('active');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (idx === 3) {
+      document.getElementById('print-area').classList.remove('hidden');
+      renderDocs();
+    } else {
+      document.getElementById('print-area').classList.add('hidden');
+    }
+    lucide.createIcons();
+  }
+
+  /* =========================
+     PHOTO WATERMARK & GPS
+     ========================= */
+  function getNowStampText() {
+    const now = new Date();
+    const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][now.getDay()];
+    const tgl = String(now.getDate()).padStart(2, "0") + "/" +
+                String(now.getMonth() + 1).padStart(2, "0") + "/" +
+                now.getFullYear();
+    const jam = String(now.getHours()).padStart(2, "0") + ":" +
+                String(now.getMinutes()).padStart(2, "0");
+    return { hari, tgl, jam, full: `${hari}, ${tgl} • ${jam} WIB` };
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || "").split(" ");
+    const lines = [];
+    let current = "";
+    for (let i = 0; i < words.length; i++) {
+      const testLine = current ? current + " " + words[i] : words[i];
+      if (ctx.measureText(testLine).width > maxWidth && current) {
+        lines.push(current);
+        current = words[i];
+      } else {
+        current = testLine;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function applyWatermarkToPhoto(base64Img) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = function () {
+        const maxSide = 1280;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const balaiText = (document.getElementById("namaBalai")?.value || "BBWS BRANTAS").trim().toUpperCase();
+        const salText = (document.getElementById("namaSaluran")?.value || "").trim();
+        const desaText = (document.getElementById("desaKec")?.value || "").trim();
+        const kabText = (document.getElementById("kabupaten")?.value || "").trim();
+        const gpsText = (document.getElementById("koordinat")?.value || "Koordinat belum diambil").trim();
+        const wmCatatan = (document.getElementById("wmCatatan")?.value || "").trim();
+        const stamp = getNowStampText();
+
+        ctx.save();
+        ctx.translate(w * 0.5, h * 0.5);
+        ctx.rotate(-0.42);
+        ctx.font = `700 ${Math.max(18, Math.round(w * 0.028))}px Arial, sans-serif`;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const diagLabel = `${balaiText} • ${stamp.tgl} ${stamp.jam}`;
+        for (let row = -3; row <= 3; row++) {
+          ctx.fillText(diagLabel, 0, row * Math.max(65, Math.round(h * 0.14)));
+        }
+        ctx.restore();
+
+        const logoSize = Math.max(54, Math.min(104, Math.round(Math.min(w, h) * 0.11)));
+        const pad = Math.max(14, Math.round(Math.min(w, h) * 0.022));
+        const logoSvgWithSize = PU_LOGO_SVG.replace(
+          'style="width:100%;height:100%;display:block"',
+          `width="${logoSize}" height="${logoSize}"`
+        );
+        const logoImg = new Image();
+        logoImg.onload = function () {
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,0.45)";
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+          ctx.drawImage(logoImg, w - logoSize - pad, pad, logoSize, logoSize);
+          ctx.restore();
+
+          const badgeH = Math.max(20, Math.round(logoSize * 0.28));
+          const badgeW = Math.min(w - pad * 2, Math.max(logoSize, Math.round(w * 0.24)));
+          const badgeX = w - badgeW - pad;
+          const badgeY = pad + logoSize + 6;
+          ctx.fillStyle = "rgba(43, 62, 112, 0.88)";
+          ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+          ctx.fillStyle = "#FFCA1A";
+          ctx.font = `700 ${Math.max(10, Math.round(badgeH * 0.56))}px Arial, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("DOKUMENTASI RESMI", badgeX + badgeW / 2, badgeY + badgeH / 2 + 0.5);
+
+          const lines = [];
+          const headerInfo = wmCatatan ? `${wmCatatan}  |  ${stamp.full}` : `${balaiText}  |  ${stamp.full}`;
+          lines.push({ text: headerInfo, bold: true, color: "#FFCA1A", size: Math.max(13, Math.round(w * 0.019)) });
+
+          const lokasiGabung = [salText, desaText, kabText].filter(Boolean).join(", ");
+          if (lokasiGabung) {
+            lines.push({ text: lokasiGabung, bold: false, color: "#FFFFFF", size: Math.max(12, Math.round(w * 0.017)) });
+          }
+          lines.push({ text: `GPS: ${gpsText}`, bold: false, color: "#E5E7EB", size: Math.max(11.5, Math.round(w * 0.016)) });
+
+          const boxMargin = pad;
+          const boxWidth = w - boxMargin * 2;
+          const innerPadX = Math.max(10, Math.round(w * 0.016));
+          const innerPadY = Math.max(8, Math.round(h * 0.014));
+
+          const wrappedLines = [];
+          lines.forEach(item => {
+            ctx.font = `${item.bold ? "700" : "500"} ${item.size}px Arial, sans-serif`;
+            const subLines = wrapCanvasText(ctx, item.text, boxWidth - innerPadX * 2);
+            subLines.forEach(sl => wrappedLines.push({ ...item, text: sl }));
+          });
+
+          const lineHeight = Math.round(lines[0].size * 1.32);
+          const boxHeight = wrappedLines.length * lineHeight + innerPadY * 2;
+          const boxX = boxMargin;
+          const boxY = h - boxHeight - boxMargin;
+
+          ctx.fillStyle = "rgba(17, 24, 39, 0.78)";
+          ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+
+          ctx.fillStyle = "#FFCA1A";
+          ctx.fillRect(boxX, boxY, Math.max(4, Math.round(w * 0.006)), boxHeight);
+
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          let cursorY = boxY + innerPadY;
+          wrappedLines.forEach(wl => {
+            ctx.font = `${wl.bold ? "700" : "500"} ${wl.size}px Arial, sans-serif`;
+            ctx.fillStyle = wl.color;
+            ctx.fillText(wl.text, boxX + innerPadX + 4, cursorY);
+            cursorY += lineHeight;
+          });
+
+          resolve(canvas.toDataURL("image/jpeg", 0.86));
+        };
+        logoImg.onerror = function () {
+          resolve(canvas.toDataURL("image/jpeg", 0.86));
+        };
+        logoImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(logoSvgWithSize);
+      };
+      img.onerror = function () {
+        resolve(base64Img);
+      };
+      img.src = base64Img;
+    });
+  }
+
+  function updatePhotoPreviewUI() {
+    const preview = document.getElementById('photo-preview');
+    if (fotoDataUrl) {
+      preview.classList.add('has-img');
+      preview.innerHTML = `<img src="${fotoDataUrl}" alt="Foto Lapangan Ber-Watermark" />`;
+    } else {
+      preview.classList.remove('has-img');
+      preview.innerHTML = `<div class="text-center p-5 text-[#8E8E93] text-[13px]"><i data-lucide="image-plus" style="width:36px;height:36px;margin:0 auto 8px;display:block;opacity:0.5"></i>Belum ada foto lapangan dipilih</div>`;
+      lucide.createIcons();
+    }
+  }
+
+  function handleFoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      rawPhotoDataUrl = e.target.result;
+      fotoDataUrl = await applyWatermarkToPhoto(rawPhotoDataUrl);
+      updatePhotoPreviewUI();
+      if (currentTab === 3) renderDocs();
+      showToast("Foto diberi watermark otomatis");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function ambilGPS() {
+    if (!navigator.geolocation) {
+      showToast("Perangkat tidak mendukung GPS");
+      return;
+    }
+    showToast("Mencari koordinat satelit...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lon = pos.coords.longitude.toFixed(6);
+        document.getElementById('koordinat').value = `${lat}, ${lon}`;
+        onDataChange();
+        showToast("Koordinat GPS berhasil diisi");
+      },
+      () => showToast("Izin lokasi ditolak / GPS tidak aktif"),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  /* =========================
+     TECHNICAL EVALUATION
+     ========================= */
+  function evaluasiTeknis() {
+    const tiang = document.getElementById('tiangSaluran').value;
+    const fb = parseFloat(document.getElementById('freeboard').value || 0);
+    const box = document.getElementById('eval-box');
+    const title = document.getElementById('eval-title');
+    const text = document.getElementById('eval-text');
+    const icon = document.getElementById('eval-icon');
+
+    if (tiang.includes("Ada Tiang") || (fb > 0 && fb < 30)) {
+      box.className = "eval-box warn";
+      icon.setAttribute("data-lucide", "alert-triangle");
+      title.textContent = "Peringatan Teknis: Perlu Modifikasi";
+      text.textContent = "Terdapat tiang di badan saluran atau freeboard < 30 cm. Pemilik wajib menandatangani pernyataan kesanggupan pembongkaran/peninggian.";
+    } else {
+      box.className = "eval-box ok";
+      icon.setAttribute("data-lucide", "check-circle-2");
+      title.textContent = "Status Teknis: Memenuhi Kriteria Dasar";
+      text.textContent = "Konstruksi bentang penuh tanpa tiang di badan saluran dan ruang bebas aliran memadai.";
+    }
+    lucide.createIcons();
+  }
+
+  /* =========================
+     DOCUMENT GENERATOR
+     ========================= */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function val(id, fallback = "........................................") {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const v = el.value.trim();
+    return v ? escapeHtml(v) : fallback;
+  }
+
+  function formatTanggalIndo(dateStr) {
+    if (!dateStr) return ".................... 2026";
+    const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return dateStr;
+    return `${parseInt(parts[2], 10)} ${bulan[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+  }
+
+  function getKopSurat() {
+    return `<div class="kop-surat-wrap">
+      <div class="kop-surat-inner">
+        <div class="kop-logo-box">${PU_LOGO_SVG}</div>
+        <div class="kop-text-box">
+          <div class="kop-line-1">${val('kementerian')}</div>
+          <div class="kop-line-2">${val('ditjen')}</div>
+          <div class="kop-line-3">${val('namaBalai')}</div>
+          <div class="kop-line-4">${val('alamatKantor')}</div>
         </div>
-        <p style="color:#94a3b8;font-size:0.88rem;margin-top:0.75rem;">Saran: ${c.tip}</p>
-      `;
-    };
-
-    renderCity("jakarta");
-    document.querySelectorAll(".weather-city").forEach((btn) => {
-      btn.addEventListener("click", () => renderCity(btn.dataset.city));
-    });
-    return;
+      </div>
+    </div>`;
   }
 
-  let qty = 0;
-  let total = 0;
-  const fmt = (n) => `Rp${n.toLocaleString("id-ID")}`;
-  const qtyEl = document.getElementById("posQty");
-  const totalEl = document.getElementById("posTotal");
+  function renderDocs() {
+    const tgl = formatTanggalIndo(document.getElementById('tanggalSurat').value);
+    const di = val('daerahIrigasi'), sal = val('namaSaluran'), desa = val('desaKec'), kab = val('kabupaten'), gps = val('koordinat');
+    const pemilik = val('namaPemilik'), nik = val('nikPemilik'), kerja = val('pekerjaanPemilik'), hp = val('hpPemilik'), alamat = val('alamatPemilik');
+    const petugas = val('namaPetugas');
+    const nipRaw = (document.getElementById('nipPetugas')?.value || '').trim();
+    const nip = nipRaw ? escapeHtml(nipRaw) : '';
+    const atasan = val('jabatanAtasan');
+    const saksi = val('namaSaksi');
+    const ketSaksiRaw = (document.getElementById('ketSaksi')?.value || '').trim();
+    const ketSaksi = ketSaksiRaw ? escapeHtml(ketSaksiRaw) : '';
+    const nipLineBap = nip ? `<br/>${nip}` : '';
+    const nipLineNota = nip ? `<br/>${nip}` : '';
+    const saksiKetLine = ketSaksi ? `<br/><span style="font-size:9pt">${ketSaksi}</span>` : '';
+    const mat = val('material'), peruntukan = val('peruntukan'), tiang = val('tiangSaluran');
+    const pjg = val('panjangJembatan','...'), lbr = val('lebarJembatan','...'), fb = val('freeboard','...');
+    const fotoHtml = fotoDataUrl
+      ? `<div style="text-align:center"><img src="${fotoDataUrl}" style="max-height:260px;max-width:100%;border:1px solid #333" /></div>`
+      : `<div style="height:140px;border:1px dashed #666;display:flex;align-items:center;justify-content:center;color:#666;font-size:10pt">[Tempelkan Foto Kondisi Jembatan]</div>`;
 
-  document.querySelectorAll(".pos-item").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      qty += 1;
-      total += Number(btn.dataset.price || 0);
-      qtyEl.textContent = String(qty);
-      totalEl.textContent = fmt(total);
-    });
-  });
+    const html = `
+      <div class="doc-item" id="doc-bap">
+        <div class="doc-badge-label">1. Berita Acara Pemeriksaan (BAP)</div>
+        ${getKopSurat()}
+        <div style="text-align:center;margin:12px 0"><b>BERITA ACARA PEMERIKSAAN LAPANGAN</b><br/>PEMANFAATAN BAGIAN-BAGIAN JARINGAN IRIGASI / SUMBER DAYA AIR</div>
+        <p style="margin-bottom:8px">Pada hari ini tanggal <b>${tgl}</b>, kami yang bertanda tangan di bawah ini selaku petugas lapangan dari <b>${val('namaBalai')}</b> - ${val('ditjen')} telah melaksanakan pemeriksaan lapangan atas bangunan jembatan di atas saluran irigasi dengan rincian sebagai berikut:</p>
+        <table class="doc-table">
+          <tr><td>1. Daerah Irigasi (D.I.)</td><td>:</td><td>${di}</td></tr>
+          <tr><td>2. Nama Saluran / Patok HM</td><td>:</td><td>${sal}</td></tr>
+          <tr><td>3. Lokasi Administrasi</td><td>:</td><td>${desa}, ${kab}</td></tr>
+          <tr><td>4. Titik Koordinat (GPS)</td><td>:</td><td>${gps}</td></tr>
+          <tr><td>5. Nama Pemilik Bangunan</td><td>:</td><td><b>${pemilik}</b> (NIK: ${nik})</td></tr>
+          <tr><td>6. Alamat / No. HP Pemilik</td><td>:</td><td>${alamat} (${hp})</td></tr>
+          <tr><td>7. Konstruksi & Dimensi</td><td>:</td><td>${mat} | Ukuran: ${pjg} m x ${lbr} m</td></tr>
+          <tr><td>8. Kondisi Terhadap Aliran</td><td>:</td><td>${tiang}, Freeboard ± ${fb} cm</td></tr>
+          <tr><td>9. Peruntukan Jembatan</td><td>:</td><td>${peruntukan}</td></tr>
+        </table>
+        <p style="margin:8px 0 4px"><b>Hasil Pemeriksaan dan Kesepakatan Lapangan:</b></p>
+        <ol style="padding-left:20px;margin:0">
+          <li>Bangunan jembatan didirikan di atas jaringan irigasi kewenangan Pemerintah Pusat sebelum diterbitkannya Izin Pengusahaan / Penggunaan Sumber Daya Air (Rekomtek).</li>
+          <li>Petugas lapangan telah memberikan sosialisasi persuasif mengenai ketentuan garis sempadan serta mekanisme pengurusan izin resmi.</li>
+          <li>Pemilik bangunan bersikap kooperatif dan bersedia mengajukan permohonan Rekomtek serta mematuhi seluruh hasil evaluasi teknis.</li>
+        </ol>
+        <div style="margin-top:24px;display:flex;justify-content:space-between;gap:8px;font-size:10pt">
+          <div style="text-align:center;flex:1">Pemilik / Penanggung Jawab<br/><br/><br/><br/>(<b>${pemilik}</b>)</div>
+          <div style="text-align:center;flex:1">Petugas Lapangan<br/><br/><br/><br/>(<b>${petugas}</b>)${nipLineBap}</div>
+          <div style="text-align:center;flex:1">Mengetahui / Saksi<br/><br/><br/><br/>(<b>${saksi}</b>)${saksiKetLine}</div>
+        </div>
+      </div>
 
-  document.getElementById("posReset")?.addEventListener("click", () => {
-    qty = 0;
-    total = 0;
-    qtyEl.textContent = "0";
-    totalEl.textContent = fmt(0);
-  });
-}
+      <div class="doc-item" id="doc-pernyataan">
+        <div class="doc-badge-label">2. Surat Pernyataan Kesanggupan</div>
+        ${getKopSurat()}
+        <div style="text-align:center;margin:12px 0"><b>SURAT PERNYATAAN KESANGGUPAN</b></div>
+        <p style="margin-bottom:6px">Saya yang bertanda tangan di bawah ini:</p>
+        <table class="doc-table">
+          <tr><td>Nama Lengkap</td><td>:</td><td><b>${pemilik}</b></td></tr>
+          <tr><td>NIK</td><td>:</td><td>${nik}</td></tr>
+          <tr><td>Pekerjaan</td><td>:</td><td>${kerja}</td></tr>
+          <tr><td>Alamat</td><td>:</td><td>${alamat}</td></tr>
+          <tr><td>Nomor Telepon/HP</td><td>:</td><td>${hp}</td></tr>
+        </table>
+        <p style="margin:8px 0">Selaku pemilik/penanggung jawab bangunan jembatan (${mat}, ukuran ${pjg} m x ${lbr} m) yang berlokasi di atas <b>${sal}</b>, <b>${di}</b>, ${desa}, ${kab} (Koordinat: ${gps}), dengan ini menyatakan dengan sesungguhnya bahwa:</p>
+        <ol style="padding-left:20px;margin:0">
+          <li>Saya mengakui bahwa pembangunan jembatan dilaksanakan sebelum terbitnya Rekomendasi Teknis (Rekomtek) dan Izin Penggunaan Sumber Daya Air.</li>
+          <li>Saya bersedia segera mengajukan permohonan Rekomtek dan perizinan resmi kepada Kepala ${val('namaBalai')}.</li>
+          <li>Saya sanggup mematuhi seluruh hasil kajian tim teknis, termasuk modifikasi, peninggian lantai jembatan, atau pembongkaran tiang atas biaya sendiri.</li>
+          <li>Saya bertanggung jawab penuh atas biaya perbaikan apabila terjadi kerusakan saluran/tanggul irigasi akibat keberadaan jembatan.</li>
+          <li>Saya bersedia membongkar bangunan secara sukarela tanpa menuntut ganti rugi apabila lahan dibutuhkan pemerintah.</li>
+        </ol>
+        <div style="margin-top:24px;display:flex;justify-content:flex-end">
+          <div style="text-align:center;width:210px">
+            ${kab}, ${tgl}<br/>Yang Membuat Pernyataan,<br/><br/><span style="font-size:8.5pt;color:#555">[Meterai Rp10.000]</span><br/><br/>(<b>${pemilik}</b>)
+          </div>
+        </div>
+      </div>
 
-function openInteractiveModal(project) {
-  el.modalTitle.textContent = `${project.title} — Interactive Mode`;
-  if (project.demoUrl) {
-    el.modalBody.innerHTML = `
-      <iframe id="demoIframe" class="demo-frame" src="${project.demoUrl}" title="${project.title}"></iframe>
+      <div class="doc-item" id="doc-permohonan">
+        <div class="doc-badge-label">3. Surat Permohonan Rekomtek</div>
+        ${getKopSurat()}
+        <table class="doc-table" style="margin:8px 0">
+          <tr><td style="width:20%">Perihal</td><td>:</td><td><b>Permohonan Rekomendasi Teknis (Rekomtek)</b><br/>Penggunaan Bagian Jaringan Irigasi (Jembatan)</td></tr>
+          <tr><td>Lampiran</td><td>:</td><td>1 (satu) berkas</td></tr>
+        </table>
+        <p style="margin:8px 0">Kepada Yth.<br/>Kepala ${val('namaBalai')}<br/>${val('ditjen')}<br/>di - Surabaya</p>
+        <p style="margin-bottom:6px">Dengan hormat,</p>
+        <p style="margin-bottom:8px">Yang bertanda tangan di bawah ini, saya <b>${pemilik}</b> (NIK: ${nik}), bertempat tinggal di ${alamat}, dengan ini mengajukan permohonan penerbitan Rekomtek untuk bangunan jembatan yang telah terbangun di atas jaringan irigasi:</p>
+        <table class="doc-table">
+          <tr><td>1. Daerah Irigasi (D.I.)</td><td>:</td><td>${di}</td></tr>
+          <tr><td>2. Nama Saluran / Patok HM</td><td>:</td><td>${sal}</td></tr>
+          <tr><td>3. Lokasi Administrasi</td><td>:</td><td>${desa}, ${kab}</td></tr>
+          <tr><td>4. Titik Koordinat GPS</td><td>:</td><td>${gps}</td></tr>
+          <tr><td>5. Dimensi & Konstruksi</td><td>:</td><td>${mat} (${pjg} m x ${lbr} m)</td></tr>
+          <tr><td>6. Peruntukan Jembatan</td><td>:</td><td>${peruntukan}</td></tr>
+        </table>
+        <p style="margin:8px 0 4px">Sebagai bahan pertimbangan, bersama ini kami lampirkan:</p>
+        <ol style="padding-left:20px;margin:0">
+          <li>Fotokopi KTP dan KK Pemohon;</li>
+          <li>Fotokopi Bukti Kepemilikan Lahan;</li>
+          <li>Surat Keterangan dari Kepala Desa/Lurah;</li>
+          <li>Surat Pernyataan Kesanggupan bermeterai;</li>
+          <li>Sketsa ukuran dan dokumentasi foto;</li>
+          <li>Berita Acara Pemeriksaan Lapangan (BAP).</li>
+        </ol>
+        <p style="margin-top:8px">Demikian permohonan ini kami ajukan. Atas perhatian Bapak/Ibu, kami ucapkan terima kasih.</p>
+        <div style="margin-top:24px;display:flex;justify-content:flex-end">
+          <div style="text-align:center;width:210px">
+            ${kab}, ${tgl}<br/>Hormat saya,<br/>Pemohon,<br/><br/><br/>(<b>${pemilik}</b>)
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-item" id="doc-nota">
+        <div class="doc-badge-label">4. Nota Dinas Laporan</div>
+        ${getKopSurat()}
+        <div style="text-align:center;margin:12px 0"><b>NOTA DINAS / LAPORAN PEMERIKSAAN LAPANGAN</b></div>
+        <table class="doc-table">
+          <tr><td style="width:24%">Kepada Yth.</td><td>:</td><td>${atasan}</td></tr>
+          <tr><td>Dari</td><td>:</td><td>${petugas} (Petugas Lapangan)</td></tr>
+          <tr><td>Tanggal</td><td>:</td><td>${tgl}</td></tr>
+          <tr><td>Sifat</td><td>:</td><td>Penting</td></tr>
+          <tr><td>Lampiran</td><td>:</td><td>1 (satu) berkas</td></tr>
+          <tr><td>Hal</td><td>:</td><td>Laporan Temuan Jembatan Tanpa Izin di ${sal} (${di})</td></tr>
+        </table>
+        <p style="margin:8px 0">Dengan hormat, bersama ini kami laporkan hasil inspeksi lapangan pada tanggal ${tgl} terkait keberadaan bangunan jembatan tanpa izin di wilayah kerja ${val('namaBalai')}:</p>
+        <ol style="padding-left:20px;margin:0">
+          <li><b>Lokasi & Identitas:</b> Jembatan terletak di <b>${sal}</b>, <b>${di}</b>, ${desa}, ${kab} (Koordinat: ${gps}), dibangun oleh Sdr. <b>${pemilik}</b> (${alamat}).</li>
+          <li><b>Kondisi Teknis:</b> Konstruksi berupa ${mat} berukuran ${pjg} m x ${lbr} m untuk ${peruntukan}. Kondisi: ${tiang} dengan freeboard ± ${fb} cm.</li>
+          <li><b>Langkah Penanganan:</b> Kami bersama saksi (${saksi}${ketSaksi ? ' - ' + ketSaksi : ''}) telah melakukan sosialisasi persuasif. Pemilik kooperatif dan telah menandatangani BAP serta Surat Pernyataan Kesanggupan bermeterai.</li>
+        </ol>
+        <p style="margin-top:8px">Mohon arahan dan tindak lanjut peninjauan oleh Tim Rekomtek ${val('namaBalai')}. Terima kasih.</p>
+        <div style="margin-top:24px;display:flex;justify-content:flex-end">
+          <div style="text-align:center;width:210px">
+            Petugas Lapangan,<br/><br/><br/><br/>(<b>${petugas}</b>)${nipLineNota}
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-item" id="doc-lampiran">
+        <div class="doc-badge-label">5. Lampiran Sketsa & Foto</div>
+        ${getKopSurat()}
+        <div style="text-align:center;margin:12px 0"><b>LAMPIRAN SKETSA & DOKUMENTASI LAPANGAN</b></div>
+        <p style="margin-bottom:6px"><b>A. POTONGAN MELINTANG SALURAN & KONSTRUKSI JEMBATAN</b></p>
+        <div style="height:150px;border:1px dashed #666;display:flex;align-items:center;justify-content:center;color:#666;font-size:10pt;margin-bottom:14px">[Area Sketsa Potongan Melintang]</div>
+        <p style="margin-bottom:6px"><b>B. DOKUMENTASI FOTO KONDISI JEMBATAN (BER-WATERMARK)</b></p>
+        ${fotoHtml}
+        <p style="margin-top:10px;font-size:9.5pt">Lokasi: ${desa}, ${kab} | Koordinat: ${gps} | Tanggal: ${tgl}</p>
+      </div>
     `;
-  } else {
-    el.modalBody.innerHTML = buildSandboxHtml(project);
-    initSandboxEvents(project);
+    document.getElementById('rendered-documents').innerHTML = html;
   }
-  el.viewDesktopBtn.classList.add("active");
-  el.viewMobileBtn.classList.remove("active");
-  el.demoModal.classList.remove("hidden");
-  if (window.lucide) window.lucide.createIcons();
-}
 
-el.openDemoBtn.addEventListener("click", () => openInteractiveModal(activeProject));
-el.closeModalBtn.addEventListener("click", () => el.demoModal.classList.add("hidden"));
-el.modalBackdrop.addEventListener("click", () => el.demoModal.classList.add("hidden"));
+  function filterDoc(id, el) {
+    document.querySelectorAll('.ios-seg').forEach(s => s.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.querySelectorAll('.doc-item').forEach(d => {
+      if (id === 'all' || d.id === id) d.classList.remove('hidden');
+      else d.classList.add('hidden');
+    });
+  }
 
-el.viewDesktopBtn.addEventListener("click", () => {
-  document.getElementById("demoIframe")?.classList.remove("mobile-view");
-  el.viewDesktopBtn.classList.add("active");
-  el.viewMobileBtn.classList.remove("active");
-});
+  /* =========================
+     ACTION SHEET & DEMO DATA
+     ========================= */
+  function openActionSheet() {
+    document.getElementById('action-sheet').classList.remove('hidden');
+  }
+  function closeActionSheet() {
+    document.getElementById('action-sheet').classList.add('hidden');
+  }
 
-el.viewMobileBtn.addEventListener("click", () => {
-  document.getElementById("demoIframe")?.classList.add("mobile-view");
-  el.viewMobileBtn.classList.add("active");
-  el.viewDesktopBtn.classList.remove("active");
-});
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
+  }
 
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  el.installBtn.classList.remove("hidden");
-});
+  function isiContohData() {
+    document.getElementById('daerahIrigasi').value = "D.I. Mrican Kanan";
+    document.getElementById('namaSaluran').value = "Saluran Sekunder Warujayeng (Patok HM 12+50)";
+    document.getElementById('desaKec').value = "Desa Tanjunganom, Kec. Tanjunganom";
+    document.getElementById('kabupaten').value = "Kabupaten Nganjuk";
+    document.getElementById('koordinat').value = "-7.601250, 112.010480";
+    document.getElementById('namaPemilik').value = "Ahmad Fauzi";
+    document.getElementById('nikPemilik').value = "3518081205800003";
+    document.getElementById('pekerjaanPemilik').value = "Wiraswasta";
+    document.getElementById('hpPemilik').value = "081234567890";
+    document.getElementById('alamatPemilik').value = "Dusun Krajan RT 02 RW 01, Desa Tanjunganom";
+    document.getElementById('namaPetugas').value = "Agus Setiawan, S.T.";
+    document.getElementById('nipPetugas').value = "19860415 201503 1 004";
+    document.getElementById('namaSaksi').value = "Budi Santoso";
+    document.getElementById('ketSaksi').value = "Kepala Dusun Krajan • No. HP 081345678910";
+    document.getElementById('panjangJembatan').value = "5.5";
+    document.getElementById('lebarJembatan').value = "3.0";
+    document.getElementById('freeboard').value = "45";
+    document.getElementById('wmCatatan').value = "OPIII SP 444 • Pemeriksaan Lapangan";
+    evaluasiTeknis();
+    onDataChange();
+    showToast("Data contoh berhasil diisi");
+  }
 
-el.installBtn.addEventListener("click", async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  el.installBtn.classList.add("hidden");
-});
+  function resetFormData() {
+    localStorage.removeItem(STORAGE_KEY);
+    const keepDefaults = ["kementerian", "ditjen", "namaBalai", "alamatKantor", "jabatanAtasan"];
+    FIELD_IDS.forEach(id => {
+      if (!keepDefaults.includes(id)) {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      }
+    });
+    document.getElementById('tanggalSurat').valueAsDate = new Date();
+    rawPhotoDataUrl = "";
+    fotoDataUrl = "";
+    updatePhotoPreviewUI();
+    evaluasiTeknis();
+    onDataChange();
+    lucide.createIcons();
+    showToast("Formulir berhasil direset");
+  }
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+  /* =========================
+     GOOGLE APPS SCRIPT SYNC
+     ========================= */
+  const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbymT9Gm4rC_bBWXDogTi7pTNYxLq0qJpiD--RM30BSv6Ipo7mEvSPG7ADy03iFSD97q/exec";
 
-renderRoster();
-renderHero(PROJECTS[0]);
+  function getAllFormData() {
+    const obj = {};
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      obj[id] = el ? el.value.trim() : "";
+    });
+    const evalTitle = document.getElementById("eval-title");
+    obj.statusTeknis = evalTitle ? evalTitle.textContent.trim() : "";
+    return obj;
+  }
+
+  function buildPrintableHtmlForPdf() {
+    const container = document.getElementById("rendered-documents");
+    if (!container.innerHTML.trim()) {
+      renderDocs();
+    }
+    const clone = container.cloneNode(true);
+    clone.querySelectorAll(".doc-badge-label").forEach(el => el.remove());
+
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    line-height: 1.45;
+    color: #000;
+    margin: 0;
+    padding: 0;
+  }
+  .doc-item { page-break-after: always; }
+  .doc-item:last-child { page-break-after: auto; }
+  .kop-surat-wrap {
+    border-bottom: 2.5px solid #000;
+    padding-bottom: 5px;
+    margin-bottom: 12px;
+  }
+  .kop-surat-wrap::after {
+    content: "";
+    display: block;
+    border-bottom: 0.8px solid #000;
+    margin-top: 2px;
+  }
+  .kop-surat-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .kop-logo-box {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border: 1px solid #000;
+  }
+  .kop-text-box {
+    flex: 1;
+    text-align: center;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.2;
+  }
+  .kop-line-1 { font-size: 11pt; font-weight: 700; }
+  .kop-line-2 { font-size: 10.5pt; font-weight: 700; }
+  .kop-line-3 { font-size: 12pt; font-weight: 900; }
+  .kop-line-4 { font-size: 8.5pt; }
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+  }
+  .doc-table td {
+    vertical-align: top;
+    padding: 2px 0;
+  }
+  .doc-table td:first-child { width: 38%; padding-right: 6px; }
+  .doc-table td:nth-child(2) { width: 12px; text-align: center; }
+</style>
+</head>
+<body>${clone.innerHTML}</body>
+</html>`;
+  }
+
+  async function kirimKeGoogleDriveDanSheets() {
+    const btn = document.getElementById("btn-sync-gas");
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span>Mengirim ke Drive & Sheets...</span>`;
+
+    try {
+      const payload = {
+        data: getAllFormData(),
+        htmlDocument: buildPrintableHtmlForPdf()
+      };
+
+      const response = await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+      if (result.status !== "success") {
+        throw new Error(result.message || "Gagal memproses di GAS");
+      }
+
+      const box = document.getElementById("gas-result-box");
+      const nameEl = document.getElementById("gas-pdf-name");
+      const linkEl = document.getElementById("gas-pdf-link");
+
+      nameEl.textContent = `File: ${result.pdfName}`;
+      linkEl.href = result.pdfUrl;
+      box.classList.remove("hidden");
+
+      showToast("PDF & data tersimpan di Drive & Sheets");
+    } catch (err) {
+      showToast("Gagal kirim: " + (err.message || "Cek koneksi/URL GAS"));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+      lucide.createIcons();
+    }
+  }
+
+  // Init
+  loadFromLocal();
+  loadChecklist();
+  evaluasiTeknis();
+  lucide.createIcons();
+</script>
+</body>
+</html>
